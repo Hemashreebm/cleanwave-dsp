@@ -1,0 +1,18 @@
+addpath('src');
+r=cleanwave();
+s=[1 2 3 4]; kernel=[1 -1 2]; expected=[1 1 3 5 2 8];
+assert(isequal(conv(s,kernel),expected)); disp('PASS linear convolution');
+c=ifft(fft(s).*fft([kernel 0]));
+assert(max(abs(c-[expected(1:2)+expected(5:6),expected(3:4)]))<1e-12); disp('PASS circular fold');
+assert(isequal(conv([1 2 3],[3 2 1]),[3 8 14 8 3])); disp('PASS autocorrelation');
+D=exp(-2i*pi*(0:3)'*(0:3)/4);
+assert(max(abs(D*s.'-fft(s.')))<1e-12); disp('PASS direct DFT agrees with FFT');
+assert(max(abs(r.poles))<1); disp('PASS stable IIR poles');
+assert(max(abs(r.response(1,2:3)-1))<1e-10); disp('PASS unit DC gain');
+[~,stop]=min(abs(r.response(:,1)-420));
+assert(all(r.response(stop,2:3)<0.15)); disp('PASS 420 Hz rejection');
+assert(all(r.snr(2:3)>r.snr(1)+8)); disp('PASS delay-aligned SNR improves');
+assert(r.resample_error<0.015); disp('PASS decimation and interpolation RMS');
+fprintf('SNR_dB input=%.3f FIR=%.3f IIR=%.3f; delay_samples=%d,%d; resampling_RMS=%.6f\n',r.snr,r.delay,r.resample_error);
+csvwrite('examples/time.csv',r.time); csvwrite('examples/response.csv',r.response);
+csvwrite('examples/impulse.csv',r.impulse);
